@@ -1,4 +1,6 @@
-# Terraform Module Template
+# tf-atom-acm-certificate-aws
+
+A PlatformStackPulse Terraform **atom** for provisioning an AWS ACM (AWS Certificate Manager) certificate with consistent tf-label naming and tagging.
 
 <!-- Badges: Update REPO_OWNER/REPO_NAME after creating from template -->
 [![CI](https://github.com/PlatformStackPulse/terraform-atom-molecule-module-template/actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
@@ -9,22 +11,20 @@
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blue?logo=terraform)
 ![License](https://img.shields.io/github/license/PlatformStackPulse/terraform-atom-molecule-module-template)
 
-A production-ready template for creating Terraform modules following the **one module per repository** best practice, with built-in CI/CD, security scanning, testing, documentation generation, and publishing to public registries.
+This atom is the single-responsibility building block for an ACM certificate in the PlatformStackPulse Terraform fleet. It follows the **one module per repository** best practice and ships with the full quality toolchain: native testing, security scanning, docs generation, and registry publishing.
 
 ## Features
 
+- **ACM certificate atom** — Single-purpose module for an AWS Certificate Manager certificate, composable into larger cells/molecules
+- **tf-label naming & tagging** — Consistent, globally-unique IDs and standard tags via the `tf-label` context module (`namespace`, `stage`, `name`, `environment`, `tenant`, `attributes`, `tags`)
+- **`enabled` toggle** — Set `enabled = false` to make the module create nothing (conditional-count pattern)
 - **One Module Per Repo** — Module lives at the root; no nested `modules/` directory
-- **Registry Publishing** — Auto-publish to Terraform Registry, Artifactory, or GitLab on release
-- **Native Terraform Testing** — `terraform test` with mock providers (no external tools)
+- **Native Terraform Testing** — `terraform test` with a mock AWS provider (no external tools, no real AWS calls)
 - **Security Scanning** — Trivy IaC scanning for HIGH/CRITICAL vulnerabilities
 - **Linting** — TFLint with AWS ruleset (preset "all")
-- **Auto Documentation** — terraform-docs generates README sections on every commit
-- **GitHub Actions CI/CD** — Workflows for the full module lifecycle
-- **Auto Release** — CI passes on main → auto-tag → GitHub Release created
-- **Pre-Commit Hooks** — Format, validate, lint, docs, and security on every commit
-- **Conventional Commits** — Enforced commit message format
-- **Semantic Versioning** — Automated version management and releases
-- **DevContainer** — VS Code remote development ready
+- **Auto Documentation** — terraform-docs regenerates the docs block on every commit
+- **GitHub Actions CI/CD** — Format, validate, lint, test, security on push/PR; auto-release on main
+- **Conventional Commits + Semantic Versioning** — Automated version management and releases
 
 ## CI Pipeline
 
@@ -77,38 +77,36 @@ See [TEMPLATE_GUIDE.md](TEMPLATE_GUIDE.md) for detailed instructions.
 
 ## Usage
 
-### From GitHub
-
 ```hcl
-module "this" {
-  source = "github.com/PlatformStackPulse/terraform-aws-my-module?ref=v1.0.0"
+module "acm_certificate" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-acm-certificate-aws.git?ref=v1.0.0"
 
-  name        = "my-resource"
-  environment = "dev"
-  namespace   = "myorg"
+  # tf-label naming inputs (used to build the ID and tags)
+  namespace = "eg"
+  stage     = "prod"
+  name      = "api"
 
   tags = {
     Project = "example"
     Owner   = "platform-engineering"
   }
 }
+
+output "acm_enabled" {
+  value = module.acm_certificate.enabled
+}
 ```
 
-### From Terraform Registry
+To disable the module (create no resources), set `enabled = false`:
 
 ```hcl
-module "this" {
-  source  = "PlatformStackPulse/my-module/aws"
-  version = "~> 1.0"
+module "acm_certificate" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-acm-certificate-aws.git?ref=v1.0.0"
 
-  name        = "my-resource"
-  environment = "dev"
-  namespace   = "myorg"
-
-  tags = {
-    Project = "example"
-    Owner   = "platform-engineering"
-  }
+  enabled   = false
+  namespace = "eg"
+  stage     = "prod"
+  name      = "api"
 }
 ```
 
@@ -153,6 +151,26 @@ make changelog         Regenerate CHANGELOG.md
 make version           Show current version
 make release           Create version tag (BUMP=patch|minor|major)
 ```
+
+## Tests
+
+Native `terraform test` runs with a **mock AWS provider** — no real AWS calls, no credentials.
+
+```bash
+terraform init -backend=false
+terraform test -test-directory=tests/unit          # unit tests (mock provider)
+# or:
+make test-unit
+```
+
+Unit tests live in [`tests/unit/main_test.tftest.hcl`](tests/unit/main_test.tftest.hcl) and cover:
+
+| Run block | Command | Asserts |
+|-----------|---------|---------|
+| `creates_when_enabled` | `plan` | `output.enabled == true` when the module is enabled (default) |
+| `disabled_creates_nothing` | `plan` | `output.enabled == false` when `enabled = false` |
+
+Assertions target only **plan-known** values (label pass-throughs and the `enabled` flag). Computed ACM values (certificate ARN/ID) are unknown under a mock provider and are deliberately not asserted on. Integration tests (real AWS) live under [`tests/integration/`](tests/integration/) and run via `make test-integration`.
 
 ## Publishing
 
