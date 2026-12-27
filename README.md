@@ -81,7 +81,7 @@ See [TEMPLATE_GUIDE.md](TEMPLATE_GUIDE.md) for detailed instructions.
 
 ```hcl
 module "acm_certificate" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-acm-certificate-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-acm-certificate-aws.git?ref=v1.1.0"
 
   # tf-label naming inputs (used to build the ID and tags)
   namespace = "eg"
@@ -103,7 +103,7 @@ To disable the module (create no resources), set `enabled = false`:
 
 ```hcl
 module "acm_certificate" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-acm-certificate-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-acm-certificate-aws.git?ref=v1.1.0"
 
   enabled   = false
   namespace = "eg"
